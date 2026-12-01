@@ -8,7 +8,6 @@ import threading
 
 import pygame
 
-from croissant.croissant import Croissant as CR
 import scripts.game_structure.screen_settings
 from scripts.cat.sprites.load_sprites import sprites
 from scripts.clan import Afterlife, clan_class
@@ -53,9 +52,7 @@ controller_manager.init()
 def load_data():
     global finished_loading
 
-    if not CR.mod_list:
-        CR.load_mods()
-    CR.patch_loaded_modules()
+    #CR.patch_loaded_modules()
 
     # load audio
     try:

@@ -16,12 +16,15 @@ import shutil
 import sys
 import time
 from importlib import reload
+from croissant.croissant import Croissant as CR
 
 from scripts.housekeeping.datadir import get_log_dir, setup_data_dir
 from scripts.housekeeping.log_cleanup import prune_logs
 from scripts.housekeeping.stream_duplexer import UnbufferedStreamDuplexer
 from scripts.housekeeping.game_version import VERSION_NAME, get_version_info
 
+if not CR.mod_list:
+    CR.load_mods()
 try:
     directory = os.path.dirname(__file__)
 except NameError:

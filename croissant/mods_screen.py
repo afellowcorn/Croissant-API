@@ -2,6 +2,8 @@ import i18n
 import pygame
 import pygame_gui
 
+import sys
+from os import execl
 from copy import deepcopy
 from scripts.game_structure import game, image_cache
 from scripts.game_structure.game.settings import (
@@ -428,6 +430,7 @@ class ModsScreen(Screens):
 
 	def save_changes(self):
 		CR._save_mod_list()
-		CR.ready_mods()
-		self.set_previous_settings()
-		self.changes = False
+		execl(sys.executable, f'"{sys.executable}"', *sys.argv)
+		# CR.run_mods()
+		# self.set_previous_settings()
+		# self.changes = False

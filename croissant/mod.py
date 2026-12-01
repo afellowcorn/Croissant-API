@@ -17,17 +17,15 @@ class Mod:
         self.settings = {}
 
     def call_ready(self):
-        for _, _, files in os.walk(f"mods/{self.folder}"):
-            for file in files:
-                if file == "main.py":
-                    try:
-                        exec(open(f"mods/{self.folder}/{file}").read())
-                    except Exception as e:
-                        print(
-                            f"\033[1m[Croissant]\033[0m ERROR: {self.folder} main.py cannot be executed: \033[31m{e}\033[0m"
-                        )
+        if os.path.exists(f"mods/{self.folder}/main.py"):
+            try:
+                exec(open(f"mods/{self.folder}/main.py").read())
+            except Exception as e:
+                print(
+                    f"\033[1m[Croissant]\033[0m ERROR: {self.folder} main.py cannot be executed: \033[31m{e}\033[0m"
+                )
 
-                        return None
-                elif file == "settings.json":
-                    with open(f"mods/{self.folder}/{file}", "r") as read_file:
-                        self.settings = ujson.loads(read_file.read())
+                return
+        if os.path.exists(f"mods/{self.folder}/settings.json"):
+            with open(f"mods/{self.folder}/settings.json", "r") as read_file:
+                self.settings = ujson.loads(read_file.read())

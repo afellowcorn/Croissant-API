@@ -1,5 +1,6 @@
 import ujson
 from pathlib import Path
+from shutil import copy
 from collections.abc import Mapping
 
 
@@ -17,17 +18,28 @@ def get_cr_path(path) -> Path:
     	path = str(path).replace(x, "")
     return Path("croissant\\resources\\" + path)
 
+def copy_files(path):
+    """Copies all files in a specific folder to the equivalent croissant resource folder."""
+    cr_path = get_cr_path(path)
+    cr_path.mkdir(exist_ok=True, parents=True)
+    for file in Path(path).iterdir():
+        if get_cr_path(file).exists():
+            continue
+        copy(file, cr_path)
+
 
 def _load_resources(resources, folder) -> dict:
-    """Loads mod resources."""
-    for path in Path(f"mods/{folder}").glob("**/*[!mod_info].json"):
+    """Loads modified resources."""
+    files = [f for f in Path(f"mods/{folder}").glob("**/*") if not any(f.match(x) for x in ("mod_info.json", "settings.json")) and f.suffix != ".py"]
+    for path in files:
         og_path = str(path).replace(f"mods\\{folder}\\", "")
-        resources = _parse_json(resources, path, og_path)
+        if path.suffix == ".json":
+            resources = _parse_json(resources, path, og_path)
     return resources
 
 
 def _save_resources(resources) -> None:
-    """Saves mod resources."""
+    """Saves modified resources."""
     for key in resources.keys():
         cr_path = get_cr_path(key)
         cr_path.parent.mkdir(exist_ok=True, parents=True)
@@ -39,15 +51,19 @@ def _save_resources(resources) -> None:
 
 def _parse_json(resources, path, og_path):
     """Parses mod resource jsons and compiles them into one dict/list."""
-    if og_path in resources:
-        og_data = resources[og_path]
-    else:
-        with open(og_path, "r", skip=True) as read_file:
-            og_data = ujson.loads(read_file.read())
-
     with open(path, "r", skip=True) as read_file:
         data = ujson.loads(read_file.read())
 
+    if og_path in resources:
+        og_data = resources[og_path]
+    elif Path(og_path).exists():
+        with open(og_path, "r", skip=True) as read_file:
+            og_data = ujson.loads(read_file.read())
+    else:
+        resources[og_path] = data
+        return resources
+
+    if type(data) != list: data = [data]
     for segment in data:
         match segment["mode"]:
             case "append":
@@ -76,6 +92,8 @@ def _append_dictionary(og_data, segment) -> dict:
         data_value = og_data.get(key)
         if isinstance(value, Mapping) and isinstance(data_value, Mapping):
             _append_dictionary(data_value, value)
+        elif isinstance(value, list):
+            og_data[key] += value
         else:
             og_data[key] = value
     return og_data

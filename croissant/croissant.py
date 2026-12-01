@@ -9,7 +9,7 @@ from importlib.util import spec_from_file_location, module_from_spec
 from typing import Any, Callable, Dict, List, Optional, TypeVar, Union
 
 from croissant.mod import Mod
-from croissant.resources import _load_resources, _save_resources
+from croissant.resources import copy_files, _load_resources, _save_resources
 
 T = TypeVar("T")
 
@@ -29,7 +29,7 @@ class Croissant:
 
     @classmethod
     def load_mods(cls) -> None:
-        """Creates a Mod class instance for every mod folder."""
+        """Handles all actions done on loading mods."""
         if not cls.mod_list:
             cls._load_mod_list()
 
@@ -59,23 +59,34 @@ class Croissant:
                     f"\033[1m[Croissant]\033[0m ERROR: {folder} does not have a mod_info.json"
                 )
 
-        cls.ready_mods()
+        cls.run_mods()
 
         print(f"\033[1m[Croissant]\033[0m Mod loading complete")
         cls._save_mod_list()
 
     @classmethod
-    def ready_mods(cls) -> None:
-        """Runs enabled mods' main.py."""
+    def run_mods(cls) -> None:
+        """Handles running mods main.py and loading their resources."""
+        cls.delete_resources()
         for mod in cls.enabled_mods:
             cls.mod_list[mod].call_ready()
+            cls.load_resources(mod)
+            cls.save_resources()
+
+    @classmethod
+    def delete_resources(cls) -> None:
+        """Deletes all resources."""
+        for root, dirs, files in os.walk("croissant/resources", topdown=False):
+            for name in files:
+                os.remove(os.path.join(root, name))
+            for name in dirs:
+                os.rmdir(os.path.join(root, name))
 
     @classmethod
     def load_resources(cls, mod_id) -> None:
         """Loads mod resources."""
         cls._temp_resources = _load_resources(cls._temp_resources, mod_id)
-
-        cls.save_resources()
+        copy_files("sprites/dicts/pelt_recipes")
 
     @classmethod
     def save_resources(cls) -> None:

@@ -25,7 +25,9 @@ class Sprites:
     @classmethod
     def load_pelt_recipes(cls):
         cls.PELT_RECIPES = {}
-        for file in os.listdir("sprites/dicts/pelt_recipes"):
+        if not os.path.exists(path:="croissant/resources/sprites/dicts/pelt_recipes"):
+            path = "sprites/dicts/pelt_recipes"
+        for file in os.listdir(path):
             with open(
                 os.path.join("sprites/dicts/pelt_recipes", file), "r", encoding="utf-8"
             ) as read_file:
