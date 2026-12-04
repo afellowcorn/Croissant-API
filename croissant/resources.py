@@ -14,9 +14,10 @@ def open(path, *args, skip=False, **kwargs):
 def get_cr_path(path) -> Path:
     """Return equivalent croissant resource path."""
     for x in ("resources\\", "resources/"):
-    	# This is inconsistent, so both need to be removed
-    	path = str(path).replace(x, "")
+        # This is inconsistent, so both need to be removed
+        path = str(path).replace(x, "")
     return Path("croissant\\resources\\" + path)
+
 
 def copy_files(path):
     """Copies all files in a specific folder to the equivalent croissant resource folder."""
@@ -28,19 +29,24 @@ def copy_files(path):
         copy(file, cr_path)
 
 
-def _load_resources(resources, folder) -> dict:
+def _load_resources(mod_list, resources, folder) -> dict:
     """Loads modified resources."""
-    files = [f for f in Path(f"mods/{folder}").glob("**/*") if not any(f.match(x) for x in ("mod_info.json", "settings.json")) and f.suffix != ".py"]
+    files = [
+        f
+        for f in Path(f"mods/{folder}").glob("**/*")
+        if not any(f.match(x) for x in ("mod_info.json", "settings.json"))
+        and f.suffix != ".py"
+    ]
     for path in files:
         og_path = str(path).replace(f"mods\\{folder}\\", "")
         if path.suffix == ".json":
-            resources = _parse_json(resources, path, og_path)
+            resources = _parse_json(mod_list, resources, path, og_path)
     return resources
 
 
 def _save_resources(resources) -> None:
     """Saves modified resources."""
-    for key in resources.keys():
+    for key in resources:
         cr_path = get_cr_path(key)
         cr_path.parent.mkdir(exist_ok=True, parents=True)
 
@@ -49,7 +55,7 @@ def _save_resources(resources) -> None:
             file.write(data)
 
 
-def _parse_json(resources, path, og_path):
+def _parse_json(mod_list, resources, path, og_path):
     """Parses mod resource jsons and compiles them into one dict/list."""
     with open(path, "r", skip=True) as read_file:
         data = ujson.loads(read_file.read())
@@ -63,8 +69,12 @@ def _parse_json(resources, path, og_path):
         resources[og_path] = data
         return resources
 
-    if type(data) != list: data = [data]
+    if not isinstance(data, list):
+        data = [data]
     for segment in data:
+        if segment.get("if"):
+            if not _check_condition(mod_list, segment["if"]):
+                continue
         match segment["mode"]:
             case "append":
                 og_data = _append(og_data, segment)
@@ -75,6 +85,21 @@ def _parse_json(resources, path, og_path):
 
     resources[og_path] = og_data
     return resources
+
+
+def _check_condition(mod_list, conditions) -> bool:
+    """Checks if all conditions in a segment are met."""
+    for condition in conditions:
+        match condition:
+            case "enabled":
+                for mod in conditions["enabled"]:
+                    if not getattr(mod_list.get(mod), "enabled"):
+                        return False
+            case "not_enabled":
+                for mod in conditions["not_enabled"]:
+                    if getattr(mod_list.get(mod), "enabled"):
+                        return False
+    return True
 
 
 def _append(og_data, segment):
@@ -98,24 +123,27 @@ def _append_dictionary(og_data, segment) -> dict:
             og_data[key] = value
     return og_data
 
+
 def _insert(og_data, segment):
-	"""Inserts segment at index for list or after specified key for dict."""
-	if isinstance(og_data, dict):
-		og_data = _insert_dictionary(og_data, segment)
-	else:
-		og_data.insert(int(segment["insert_at"]), segment["text"])
-	return og_data
+    """Inserts segment at index for list or after specified key for dict."""
+    if isinstance(og_data, dict):
+        og_data = _insert_dictionary(og_data, segment)
+    else:
+        og_data.insert(int(segment["insert_at"]), segment["text"])
+    return og_data
+
 
 def _insert_dictionary(og_data, segment) -> dict:
-	"""Inserts segment after a specified key in the original dictionary."""
-	new_dict = {}
-	for key, value in og_data.items():
-		if isinstance(value, dict):
-			value = _insert_dictionary(value, segment)
-		new_dict.update({key: value})
-		if key == segment["insert_at"]:
-			new_dict.update(segment["text"])
-	return new_dict
+    """Inserts segment after a specified key in the original dictionary."""
+    new_dict = {}
+    for key, value in og_data.items():
+        if isinstance(value, dict):
+            value = _insert_dictionary(value, segment)
+        new_dict.update({key: value})
+        if key == segment["insert_at"]:
+            new_dict.update(segment["text"])
+    return new_dict
+
 
 def _update(og_data, segment) -> dict:
     """Replaces key in original if it exists, and adds it if it doesn't."""

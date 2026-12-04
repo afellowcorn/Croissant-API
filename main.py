@@ -52,8 +52,6 @@ controller_manager.init()
 def load_data():
     global finished_loading
 
-    #CR.patch_loaded_modules()
-
     # load audio
     try:
         if not getattr(game, "audio", None):

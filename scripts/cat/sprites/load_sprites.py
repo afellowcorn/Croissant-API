@@ -25,7 +25,7 @@ class Sprites:
     @classmethod
     def load_pelt_recipes(cls):
         cls.PELT_RECIPES = {}
-        if not os.path.exists(path:="croissant/resources/sprites/dicts/pelt_recipes"):
+        if not os.path.exists(path := "croissant/resources/sprites/dicts/pelt_recipes"):
             path = "sprites/dicts/pelt_recipes"
         for file in os.listdir(path):
             with open(
